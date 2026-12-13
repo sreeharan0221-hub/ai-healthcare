@@ -1,0 +1,298 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: 'Outfit', 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Calm Light Palette: Ice Silver, Deep Aubergine & Marigold */
+  --color-aubergine-deep: #241034;
+  --color-aubergine: #3a1c52;
+  --color-aubergine-light: #563274;
+  --color-aubergine-muted: #655278;
+
+  --color-ice-silver: #f2f5fa;
+  --color-ice-silver-soft: #e6ecf5;
+  --color-ice-silver-border: #d5dfec;
+  --color-ice-silver-muted: #5e4b70;
+
+  --color-marigold: #d97706;
+  --color-marigold-bright: #f59e0b;
+  --color-marigold-soft: #fef6e6;
+
+  /* Semantic Surface & Accent Mappings (Light Mode) */
+  --color-background: #f2f5fa;
+  --color-surface: #ffffff;
+  --color-foreground: #241034;
+  --color-card-bg: rgba(255, 255, 255, 0.82);
+  --color-card-border: rgba(36, 16, 52, 0.1);
+
+  --color-medical-blue: #3a1c52;
+  --color-medical-teal: #d97706;
+  --color-medical-green: #059669;
+  --color-medical-yellow: #d97706;
+  --color-medical-red: #e11d48;
+
+  --shadow-glow-blue: 0 10px 30px rgba(36, 16, 52, 0.08);
+  --shadow-glow-teal: 0 10px 30px rgba(245, 158, 11, 0.16);
+
+  --animate-pulse-glow: pulse-glow 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-heartbeat: heartbeat 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.35));
+  }
+  50% {
+    opacity: 0.65;
+    filter: drop-shadow(0 0 4px rgba(58, 28, 82, 0.15));
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes heartbeat {
+  0%, 100% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.08);
+  }
+  50% {
+    transform: scale(1);
+  }
+  75% {
+    transform: scale(1.08);
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-ice-silver text-aubergine-deep font-sans antialiased overflow-x-hidden selection:bg-marigold-bright/25 selection:text-aubergine-deep;
+    background-image:
+      radial-gradient(ellipse 85% 50% at 50% -10%, rgba(245, 158, 11, 0.09), transparent),
+      radial-gradient(ellipse 70% 50% at 10% 45%, rgba(58, 28, 82, 0.05), transparent),
+      radial-gradient(ellipse 65% 45% at 95% 95%, rgba(213, 223, 236, 0.55), transparent);
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marigold/50;
+  }
+}
+
+@layer components {
+  .glass-panel {
+    @apply bg-white/80 backdrop-blur-xl border border-aubergine-deep/10 shadow-[0_8px_28px_rgba(36,16,52,0.06)] ring-1 ring-inset ring-white/70;
+  }
+
+  .glass-panel-hover {
+    @apply transition-all duration-300 ease-out hover:bg-white/95 hover:border-marigold/45 hover:shadow-[0_14px_34px_rgba(217,119,6,0.12)] hover:-translate-y-0.5;
+  }
+
+  .glass-input {
+    @apply bg-ice-silver-soft/75 border border-aubergine-deep/15 rounded-xl text-aubergine-deep placeholder:text-aubergine-muted/60 transition-all duration-200 focus:bg-white focus:border-marigold focus:ring-2 focus:ring-marigold/20 focus:outline-none;
+  }
+
+  .btn-medical-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-marigold-bright via-marigold to-marigold-bright font-bold text-aubergine-deep shadow-[0_8px_22px_rgba(217,119,6,0.22)] hover:shadow-[0_10px_28px_rgba(217,119,6,0.34)] transition-all duration-200 hover:brightness-105 active:scale-[0.99] disabled:opacity-40 disabled:pointer-events-none cursor-pointer;
+  }
+
+  .btn-medical-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-white/75 hover:bg-white border border-aubergine-deep/15 hover:border-marigold/50 text-aubergine-deep font-medium shadow-xs transition-all duration-200 cursor-pointer;
+  }
+}
+
+/* Harmonize legacy dark utility classes across secondary tabs into Calm Light Aubergine + Ice Silver */
+html.light .text-white {
+  color: #241034;
+}
+
+html.light .bg-rose-600.text-white,
+html.light .bg-rose-600 .text-white,
+html.light .bg-emerald-600.text-white,
+html.light .bg-aubergine-deep.text-white,
+html.light .bg-gradient-to-br.from-rose-600 .text-white,
+html.light .bg-gradient-to-r.from-rose-600 .text-white {
+  color: #ffffff;
+}
+
+html.light .text-slate-100,
+html.light .text-slate-200 {
+  color: #2c143f;
+}
+
+html.light .text-slate-300 {
+  color: #3f2457;
+}
+
+html.light .text-slate-400 {
+  color: #5b456f;
+}
+
+html.light .text-slate-500 {
+  color: #715c84;
+}
+
+html.light .bg-slate-950,
+html.light .bg-slate-950\/40,
+html.light .bg-slate-950\/60,
+html.light .bg-slate-950\/70,
+html.light .bg-slate-950\/80,
+html.light .bg-slate-950\/95 {
+  background-color: rgba(230, 236, 245, 0.78);
+}
+
+html.light .bg-slate-900,
+html.light .bg-slate-900\/80 {
+  background-color: rgba(235, 240, 248, 0.9);
+}
+
+html.light .bg-black\/40 {
+  background-color: rgba(230, 236, 245, 0.8);
+}
+
+html.light .bg-white\/2,
+html.light .bg-white\/3,
+html.light .bg-white\/5,
+html.light .bg-white\/8,
+html.light .bg-white\/10 {
+  background-color: rgba(36, 16, 52, 0.045);
+}
+
+html.light .hover\:bg-white\/5:hover,
+html.light .hover\:bg-white\/10:hover,
+html.light .hover\:bg-white\/15:hover {
+  background-color: rgba(36, 16, 52, 0.08);
+}
+
+html.light .border-white\/5,
+html.light .border-white\/8,
+html.light .border-white\/10,
+html.light .border-white\/15,
+html.light .border-white\/20,
+html.light .divide-white\/5 > :not(:last-child) {
+  border-color: rgba(36, 16, 52, 0.11);
+}
+
+html.light .text-amber-400 {
+  color: #b45309;
+}
+
+html.light .text-emerald-400 {
+  color: #047857;
+}
+
+html.light .text-rose-400,
+html.light .text-rose-300 {
+  color: #be123c;
+}
+
+/* Elderly Care Accessibility Mode */
+.elderly-mode {
+  font-size: 120%;
+}
+
+.elderly-mode button,
+.elderly-mode select,
+.elderly-mode input,
+.elderly-mode textarea {
+  font-size: 112%;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.elderly-mode h1 {
+  font-size: 2.15rem;
+}
+
+.elderly-mode h2 {
+  font-size: 1.75rem;
+}
+
+.elderly-mode h3 {
+  font-size: 1.35rem;
+}
+
+.elderly-mode p,
+.elderly-mode span,
+.elderly-mode td,
+.elderly-mode li {
+  font-size: 1.05rem;
+  line-height: 1.65;
+}
+
+.elderly-mode .glass-panel {
+  border-width: 1.5px;
+  border-color: rgba(36, 16, 52, 0.22);
+}
+
+/* Scrollbar Customization */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #eef2f8;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(36, 16, 52, 0.18);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(217, 119, 6, 0.55);
+}
+
+/* Glow & Grid Utilities */
+@utility text-glow-blue {
+  text-shadow: 0 0 10px rgba(58, 28, 82, 0.15);
+}
+
+@utility text-glow-green {
+  text-shadow: 0 0 10px rgba(5, 150, 105, 0.18);
+}
+
+@utility text-glow-red {
+  text-shadow: 0 0 10px rgba(225, 29, 72, 0.2);
+}
+
+@utility text-glow-marigold {
+  text-shadow: 0 0 12px rgba(217, 119, 6, 0.22);
+}
+
+@utility bg-grid-pattern {
+  background-size: 40px 40px;
+  background-image:
+    linear-gradient(to right, rgba(36, 16, 52, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(36, 16, 52, 0.04) 1px, transparent 1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
