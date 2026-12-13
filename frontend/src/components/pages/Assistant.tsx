@@ -36,30 +36,206 @@ interface AssistantProps {
   };
 }
 
+const LANGUAGES = [
+  { name: 'English', nativeName: 'English', code: 'en', badge: 'EN' },
+  { name: 'Hindi', nativeName: 'हिन्दी', code: 'hi', badge: 'HI' },
+  { name: 'Telugu', nativeName: 'తెలుగు', code: 'te', badge: 'TE' },
+  { name: 'Tamil', nativeName: 'தமிழ்', code: 'ta', badge: 'TA' },
+  { name: 'Kannada', nativeName: 'ಕನ್ನಡ', code: 'kn', badge: 'KN' },
+  { name: 'Marathi', nativeName: 'मराठी', code: 'mr', badge: 'MR' },
+] as const;
+
+interface LocaleStrings {
+  welcome: string;
+  placeholder: string;
+  languageHeading: string;
+  languageSub: string;
+  featuresHeading: string;
+  voiceInput: string;
+  voiceOutput: string;
+  realtimeTranslation: string;
+  assistantTitle: string;
+  onlineLabel: string;
+  keypadButton: string;
+  standardButton: string;
+  voiceTitle: string;
+  voiceSub: string;
+  youSaid: string;
+  aiResponse: string;
+  selectLanguage: string;
+  tapToSpeak: string;
+  speakNow: string;
+  awaitingSpeech: string;
+}
+
+const UI_LOCALE: Record<string, LocaleStrings> = {
+  English: {
+    welcome:
+      "Hello! I'm your AI Health Guard Assistant. I can help you understand your health data, translate medical terms, and answer health questions in multiple languages. How can I help you today?",
+    placeholder: 'Ask about your health, medications, or symptoms...',
+    languageHeading: 'Language',
+    languageSub: 'Select your preferred language',
+    featuresHeading: 'Features',
+    voiceInput: 'Voice Input',
+    voiceOutput: 'Voice Output',
+    realtimeTranslation: 'Real-time Translation',
+    assistantTitle: 'AI Health Guard Assistant',
+    onlineLabel: 'Online',
+    keypadButton: 'Rural / Keypad Mode',
+    standardButton: 'Switch to Standard Chat',
+    voiceTitle: 'Voice Assistant',
+    voiceSub: 'Simplified, high-contrast vocal assistant for rural and elderly care.',
+    youSaid: 'You Said:',
+    aiResponse: 'AI Response',
+    selectLanguage: 'Select Language',
+    tapToSpeak: 'Tap to Speak',
+    speakNow: 'Speak Now...',
+    awaitingSpeech: 'Awaiting speech input...',
+  },
+  Hindi: {
+    welcome:
+      'नमस्ते! मैं आपका AI Health Guard सहायक हूँ। मैं आपके स्वास्थ्य डेटा, दवाओं और रिपोर्ट को समझने तथा आपके प्रश्नों का उत्तर देने में मदद कर सकता हूँ। आज मैं आपकी कैसे सहायता कर सकता हूँ?',
+    placeholder: 'अपने स्वास्थ्य, दवाओं या लक्षणों के बारे में पूछें...',
+    languageHeading: 'भाषा',
+    languageSub: 'अपनी पसंदीदा भाषा चुनें',
+    featuresHeading: 'सुविधाएँ',
+    voiceInput: 'वॉइस इनपुट',
+    voiceOutput: 'वॉइस आउटपुट',
+    realtimeTranslation: 'त्वरित अनुवाद',
+    assistantTitle: 'AI Health Guard सहायक',
+    onlineLabel: 'ऑनलाइन',
+    keypadButton: 'सरल / वॉइस मोड',
+    standardButton: 'सामान्य चैट पर जाएँ',
+    voiceTitle: 'वॉइस सहायक',
+    voiceSub: 'ग्रामीण और वरिष्ठ देखभाल के लिए सरल उच्च-कंट्रास्ट वॉइस सहायक।',
+    youSaid: 'आपने कहा:',
+    aiResponse: 'AI उत्तर',
+    selectLanguage: 'भाषा चुनें',
+    tapToSpeak: 'बोलने के लिए दबाएँ',
+    speakNow: 'अब बोलें...',
+    awaitingSpeech: 'आवाज़ इनपुट की प्रतीक्षा है...',
+  },
+  Telugu: {
+    welcome:
+      'నమస్కారం! నేను మీ AI Health Guard సహాయకుడిని. మీ ఆరోగ్య వివరాలు, మందులు మరియు రిపోర్ట్‌లను అర్థం చేసుకోవడానికి నేను సహాయం చేయగలను. ఈరోజు నేను మీకు ఎలా సహాయపడగలను?',
+    placeholder: 'మీ ఆరోగ్యం, మందులు లేదా లక్షణాల గురించి అడగండి...',
+    languageHeading: 'భాష',
+    languageSub: 'మీకు కావలసిన భాషను ఎంచుకోండి',
+    featuresHeading: 'సౌకర్యాలు',
+    voiceInput: 'వాయిస్ ఇన్‌పుట్',
+    voiceOutput: 'వాయిస్ అవుట్‌పుట్',
+    realtimeTranslation: 'తక్షణ అనువాదం',
+    assistantTitle: 'AI Health Guard సహాయకుడు',
+    onlineLabel: 'ఆన్‌లైన్',
+    keypadButton: 'సరళ / వాయిస్ మోడ్',
+    standardButton: 'సాధారణ చాట్‌కు వెళ్లండి',
+    voiceTitle: 'వాయిస్ సహాయకుడు',
+    voiceSub: 'గ్రామీణ మరియు వృద్ధుల సంరక్షణ కోసం సులభమైన వాయిస్ సహాయకుడు.',
+    youSaid: 'మీరు చెప్పింది:',
+    aiResponse: 'AI సమాధానం',
+    selectLanguage: 'భాషను ఎంచుకోండి',
+    tapToSpeak: 'మాట్లాడటానికి నొక్కండి',
+    speakNow: 'ఇప్పుడు మాట్లాడండి...',
+    awaitingSpeech: 'మాట కోసం వేచి ఉంది...',
+  },
+  Tamil: {
+    welcome:
+      'வணக்கம்! நான் உங்கள் AI Health Guard உதவியாளர். உங்கள் உடல்நலத் தரவு, மருந்துகள் மற்றும் மருத்துவ அறிக்கைகளைப் புரிந்துகொள்ள உதவ முடியும். இன்று நான் உங்களுக்கு எப்படி உதவலாம்?',
+    placeholder: 'உங்கள் உடல்நலம், மருந்துகள் அல்லது அறிகுறிகளைப் பற்றி கேளுங்கள்...',
+    languageHeading: 'மொழி',
+    languageSub: 'உங்கள் விருப்ப மொழியைத் தேர்ந்தெடுக்கவும்',
+    featuresHeading: 'அம்சங்கள்',
+    voiceInput: 'குரல் உள்ளீடு',
+    voiceOutput: 'குரல் வெளியீடு',
+    realtimeTranslation: 'உடனடி மொழிபெயர்ப்பு',
+    assistantTitle: 'AI Health Guard உதவியாளர்',
+    onlineLabel: 'ஆன்லைன்',
+    keypadButton: 'எளிய / குரல் முறை',
+    standardButton: 'சாதாரண அரட்டைக்கு மாறு',
+    voiceTitle: 'குரல் உதவியாளர்',
+    voiceSub: 'கிராமப்புற மற்றும் முதியோர் பராமரிப்புக்கான எளிய குரல் உதவியாளர்.',
+    youSaid: 'நீங்கள் சொன்னது:',
+    aiResponse: 'AI பதில்',
+    selectLanguage: 'மொழியைத் தேர்ந்தெடுக்கவும்',
+    tapToSpeak: 'பேச தட்டவும்',
+    speakNow: 'இப்போது பேசுங்கள்...',
+    awaitingSpeech: 'குரல் உள்ளீட்டிற்காக காத்திருக்கிறது...',
+  },
+  Kannada: {
+    welcome:
+      'ನಮಸ್ಕಾರ! ನಾನು ನಿಮ್ಮ AI Health Guard ಸಹಾಯಕ. ನಿಮ್ಮ ಆರೋಗ್ಯ ಮಾಹಿತಿ, ಔಷಧಿಗಳು ಮತ್ತು ವೈದ್ಯಕೀಯ ವರದಿಗಳನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಲು ನಾನು ಸಹಾಯ ಮಾಡಬಲ್ಲೆ. ಇಂದು ನಾನು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ?',
+    placeholder: 'ನಿಮ್ಮ ಆರೋಗ್ಯ, ಔಷಧಿಗಳು ಅಥವಾ ಲಕ್ಷಣಗಳ ಬಗ್ಗೆ ಕೇಳಿ...',
+    languageHeading: 'ಭಾಷೆ',
+    languageSub: 'ನಿಮ್ಮ ಆದ್ಯತೆಯ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ',
+    featuresHeading: 'ಸೌಲಭ್ಯಗಳು',
+    voiceInput: 'ಧ್ವನಿ ಇನ್‌ಪುಟ್',
+    voiceOutput: 'ಧ್ವನಿ ಔಟ್‌ಪುಟ್',
+    realtimeTranslation: 'ತಕ್ಷಣದ ಅನುವಾದ',
+    assistantTitle: 'AI Health Guard ಸಹಾಯಕ',
+    onlineLabel: 'ಆನ್‌ಲೈನ್',
+    keypadButton: 'ಸರಳ / ಧ್ವನಿ ಮೋಡ್',
+    standardButton: 'ಸಾಮಾನ್ಯ ಚಾಟ್‌ಗೆ ಬದಲಾಯಿಸಿ',
+    voiceTitle: 'ಧ್ವನಿ ಸಹಾಯಕ',
+    voiceSub: 'ಗ್ರಾಮೀಣ ಮತ್ತು ಹಿರಿಯರ ಆರೈಕೆಗಾಗಿ ಸರಳ ಧ್ವನಿ ಸಹಾಯಕ.',
+    youSaid: 'ನೀವು ಹೇಳಿದ್ದು:',
+    aiResponse: 'AI ಉತ್ತರ',
+    selectLanguage: 'ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ',
+    tapToSpeak: 'ಮಾತನಾಡಲು ಒತ್ತಿರಿ',
+    speakNow: 'ಈಗ ಮಾತನಾಡಿ...',
+    awaitingSpeech: 'ಧ್ವನಿಗಾಗಿ ಕಾಯುತ್ತಿದೆ...',
+  },
+  Marathi: {
+    welcome:
+      'नमस्कार! मी तुमचा AI Health Guard सहाय्यक आहे. तुमचा आरोग्य डेटा, औषधे आणि वैद्यकीय अहवाल समजून घेण्यास मी मदत करू शकतो. आज मी तुम्हाला कशी मदत करू शकतो?',
+    placeholder: 'तुमच्या आरोग्याबद्दल, औषधांबद्दल किंवा लक्षणांबद्दल विचारा...',
+    languageHeading: 'भाषा',
+    languageSub: 'तुमची पसंतीची भाषा निवडा',
+    featuresHeading: 'वैशिष्ट्ये',
+    voiceInput: 'व्हॉइस इनपुट',
+    voiceOutput: 'व्हॉइस आउटपुट',
+    realtimeTranslation: 'त्वरित भाषांतर',
+    assistantTitle: 'AI Health Guard सहाय्यक',
+    onlineLabel: 'ऑनलाइन',
+    keypadButton: 'सोपा / व्हॉइस मोड',
+    standardButton: 'सामान्य चॅटवर जा',
+    voiceTitle: 'व्हॉइस सहाय्यक',
+    voiceSub: 'ग्रामीण आणि ज्येष्ठ काळजीसाठी सोपा व्हॉइस सहाय्यक.',
+    youSaid: 'तुम्ही म्हणालात:',
+    aiResponse: 'AI उत्तर',
+    selectLanguage: 'भाषा निवडा',
+    tapToSpeak: 'बोलण्यासाठी दाबा',
+    speakNow: 'आता बोला...',
+    awaitingSpeech: 'आवाजाची प्रतीक्षा आहे...',
+  },
+};
+
 export default function Assistant({ userProfile }: AssistantProps) {
+  const [selectedLang, setSelectedLang] = useState<string>('English');
   const [messages, setMessages] = useState<Message[]>([
     {
       id: '1',
       role: 'assistant',
-      content: 'Hello! I\'m your AI Health Guard Assistant. I can help you understand your health data, translate medical terms, and answer health questions in multiple languages. How can I help you today?',
+      content: UI_LOCALE.English.welcome,
       lang: 'English'
     }
   ]);
   const [input, setInput] = useState('');
-  const [selectedLang, setSelectedLang] = useState('English');
   const [isTyping, setIsTyping] = useState(false);
   const [keypadMode, setKeypadMode] = useState(false);
   const [expandedTraceId, setExpandedTraceId] = useState<string | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
-  const languages = [
-    { name: 'English', nativeName: 'English', code: 'en', badge: 'EN' },
-    { name: 'Hindi', nativeName: 'हिन्दी', code: 'hi', badge: 'HI' },
-    { name: 'Telugu', nativeName: 'తెలుగు', code: 'te', badge: 'TE' },
-    { name: 'Tamil', nativeName: 'தமிழ்', code: 'ta', badge: 'TA' },
-    { name: 'Kannada', nativeName: 'ಕನ್ನಡ', code: 'kn', badge: 'KN' },
-    { name: 'Marathi', nativeName: 'मराठी', code: 'mr', badge: 'MR' },
-  ];
+  const languages = LANGUAGES;
+  const activeLocale = UI_LOCALE[selectedLang] || UI_LOCALE.English;
+  const activeLangMeta = languages.find((l) => l.name === selectedLang) || languages[0];
+
+  const handleLanguageChange = (langName: string) => {
+    setSelectedLang(langName);
+    const loc = UI_LOCALE[langName] || UI_LOCALE.English;
+    setMessages((prev) =>
+      prev.map((m) => (m.id === '1' ? { ...m, content: loc.welcome, lang: langName } : m))
+    );
+  };
 
   const [isListening, setIsListening] = useState(false);
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
@@ -276,12 +452,17 @@ export default function Assistant({ userProfile }: AssistantProps) {
         }
       }
       
+      const displayText =
+        selectedLang !== 'English' && data.translation ? data.translation : data.content;
       const assistantMsg: Message = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: data.content,
-        lang: 'English',
-        translation: selectedLang !== 'English' && data.translation ? data.translation : undefined,
+        content: displayText,
+        lang: selectedLang,
+        translation:
+          selectedLang !== 'English' && data.translation && data.translation !== data.content
+            ? data.translation
+            : undefined,
         agentTrace: data.agentTrace
       };
       
@@ -327,21 +508,21 @@ export default function Assistant({ userProfile }: AssistantProps) {
     const lastUserMsg = [...messages].reverse().find(m => m.role === 'user');
     
     return (
-      <div className="glass-panel p-6 rounded-2xl flex flex-col justify-between space-y-6 min-h-[500px]">
+      <div lang={activeLangMeta.code} className="glass-panel p-6 rounded-2xl flex flex-col justify-between space-y-6 min-h-[500px]">
         {/* Header */}
         <div className="flex justify-between items-center border-b border-white/5 pb-3">
           <div>
             <h3 className="text-lg font-display font-extrabold text-white flex items-center gap-2">
               <Mic className="w-5 h-5 text-marigold" />
-              Voice Assistant
+              {activeLocale.voiceTitle}
             </h3>
-            <p className="text-xs text-slate-400 mt-1">Simplified, high-contrast vocal assistant for rural and elderly care.</p>
+            <p className="text-xs text-slate-400 mt-1">{activeLocale.voiceSub}</p>
           </div>
           <button
             onClick={() => setKeypadMode(false)}
             className="px-4 py-2 bg-white/10 hover:bg-white/15 border border-white/20 rounded-xl text-xs font-bold text-white transition"
           >
-            Switch to Standard Chat
+            {activeLocale.standardButton}
           </button>
         </div>
 
@@ -349,28 +530,30 @@ export default function Assistant({ userProfile }: AssistantProps) {
         <div className="flex-1 bg-slate-950 p-6 rounded-xl border border-white/5 space-y-5 overflow-y-auto">
           {lastUserMsg && (
             <div className="space-y-1">
-              <span className="text-[10px] text-slate-500 uppercase tracking-widest font-mono font-bold">You Said:</span>
+              <span className="text-[10px] text-slate-500 uppercase tracking-widest font-mono font-bold">{activeLocale.youSaid}</span>
               <p className="text-base text-slate-300 font-bold">{lastUserMsg.content}</p>
             </div>
           )}
 
           <div className="space-y-2 pt-2 border-t border-white/5">
-            <span className="text-[10px] text-medical-teal uppercase tracking-widest font-mono font-bold">AI Response ({selectedLang}):</span>
+            <span className="text-[10px] text-medical-teal uppercase tracking-widest font-mono font-bold">
+              {activeLocale.aiResponse} ({activeLangMeta.nativeName}):
+            </span>
             <p className="text-lg text-white font-extrabold leading-relaxed">
-              {lastAssistantMsg ? (lastAssistantMsg.translation && selectedLang !== 'English' ? lastAssistantMsg.translation : lastAssistantMsg.content) : 'Awaiting speech input...'}
+              {lastAssistantMsg ? (lastAssistantMsg.translation && selectedLang !== 'English' ? lastAssistantMsg.translation : lastAssistantMsg.content) : activeLocale.awaitingSpeech}
             </p>
           </div>
         </div>
 
         {/* Language Selection Grid */}
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">Select Language</p>
+          <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">{activeLocale.selectLanguage}</p>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {languages.map((lang) => (
               <button
                 key={lang.code}
                 type="button"
-                onClick={() => setSelectedLang(lang.name)}
+                onClick={() => handleLanguageChange(lang.name)}
                 className={cn(
                   "py-3.5 px-3 rounded-xl border text-sm font-bold flex flex-col items-center justify-center gap-1 transition-all duration-200 cursor-pointer",
                   selectedLang === lang.name
@@ -400,7 +583,7 @@ export default function Assistant({ userProfile }: AssistantProps) {
             )}
           >
             <Mic className="w-6 h-6" />
-            {isListening ? 'Speak Now...' : 'Tap to Speak'}
+            {isListening ? activeLocale.speakNow : activeLocale.tapToSpeak}
           </button>
 
           {lastAssistantMsg && (
@@ -423,12 +606,12 @@ export default function Assistant({ userProfile }: AssistantProps) {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[calc(100vh-220px)] min-h-[500px]">
+    <div lang={activeLangMeta.code} className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[calc(100vh-220px)] min-h-[500px]">
       {/* Language Selector Sidebar */}
       <div className="glass-panel p-6 rounded-2xl space-y-5 lg:col-span-1">
         <div>
-          <h3 className="text-sm font-display font-bold text-white uppercase tracking-wider">Language</h3>
-          <p className="text-[10px] text-slate-500 mt-0.5">Select your preferred language</p>
+          <h3 className="text-sm font-display font-bold text-white uppercase tracking-wider">{activeLocale.languageHeading}</h3>
+          <p className="text-[10px] text-slate-500 mt-0.5">{activeLocale.languageSub}</p>
         </div>
         <div className="space-y-2">
           {languages.map((lang) => {
@@ -437,7 +620,7 @@ export default function Assistant({ userProfile }: AssistantProps) {
               <button
                 key={lang.code}
                 type="button"
-                onClick={() => setSelectedLang(lang.name)}
+                onClick={() => handleLanguageChange(lang.name)}
                 className={cn(
                   "w-full text-left px-3 py-2.5 rounded-xl border flex items-center justify-between gap-3 text-sm transition duration-200 cursor-pointer",
                   isSelected
@@ -467,11 +650,11 @@ export default function Assistant({ userProfile }: AssistantProps) {
           })}
         </div>
         <div className="pt-4 border-t border-white/5 space-y-2">
-          <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Features</p>
+          <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">{activeLocale.featuresHeading}</p>
           <div className="space-y-1.5 text-[11px] text-slate-400">
-            <p className="flex items-center gap-1.5"><Mic className="w-3 h-3 text-medical-blue" /> Voice Input</p>
-            <p className="flex items-center gap-1.5"><Volume2 className="w-3 h-3 text-medical-teal" /> Voice Output</p>
-            <p className="flex items-center gap-1.5"><Globe className="w-3 h-3 text-medical-blue" /> Real-time Translation</p>
+            <p className="flex items-center gap-1.5"><Mic className="w-3 h-3 text-medical-blue" /> {activeLocale.voiceInput}</p>
+            <p className="flex items-center gap-1.5"><Volume2 className="w-3 h-3 text-medical-teal" /> {activeLocale.voiceOutput}</p>
+            <p className="flex items-center gap-1.5"><Globe className="w-3 h-3 text-medical-blue" /> {activeLocale.realtimeTranslation}</p>
           </div>
         </div>
       </div>
@@ -485,9 +668,9 @@ export default function Assistant({ userProfile }: AssistantProps) {
               <Bot className="w-4 h-4 text-medical-blue" />
             </div>
             <div>
-              <h4 className="text-sm font-semibold text-white">AI Health Guard Assistant</h4>
+              <h4 className="text-sm font-semibold text-white">{activeLocale.assistantTitle}</h4>
               <span className="text-[10px] text-emerald-400 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> Online · {selectedLang}
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> {activeLocale.onlineLabel} · {activeLangMeta.nativeName}
               </span>
             </div>
           </div>
@@ -502,7 +685,7 @@ export default function Assistant({ userProfile }: AssistantProps) {
               )}
             >
               <Keyboard className="w-3.5 h-3.5" />
-              {keypadMode ? 'Switch to Standard Chat' : 'Rural / Keypad Mode'}
+              {keypadMode ? activeLocale.standardButton : activeLocale.keypadButton}
             </button>
             <Sparkles className="w-4 h-4 text-medical-teal" />
           </div>
@@ -565,7 +748,7 @@ export default function Assistant({ userProfile }: AssistantProps) {
                   </button>
                 )}
 
-                {msg.translation && msg.translation !== 'null' && msg.translation !== 'undefined' && selectedLang !== 'English' && (
+                {msg.translation && msg.translation !== 'null' && msg.translation !== 'undefined' && msg.translation !== msg.content && selectedLang !== 'English' && (
                   <div className="mt-2.5 pt-2.5 border-t border-white/10">
                     <span className="text-[9px] text-medical-teal font-mono uppercase tracking-wider">Translation ({selectedLang})</span>
                     <p className="text-slate-400 mt-1">{msg.translation}</p>
@@ -603,10 +786,11 @@ export default function Assistant({ userProfile }: AssistantProps) {
             </button>
             <input
               type="text"
+              lang={activeLangMeta.code}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
-              placeholder="Ask about your health, medications, or translate..."
+              placeholder={activeLocale.placeholder}
               className="glass-input flex-1 px-4 py-2.5 text-xs"
             />
             <button

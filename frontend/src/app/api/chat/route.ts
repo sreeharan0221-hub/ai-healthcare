@@ -20,7 +20,7 @@ export async function POST(req: Request) {
       messages: safeMessages,
       userProfile,
       language: language || 'English',
-      maxSteps: 5,
+      maxSteps: 3,
     });
 
     return NextResponse.json({

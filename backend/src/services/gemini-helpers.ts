@@ -62,7 +62,7 @@ export function parseBase64DataUri(
 export async function callGeminiJson<T = Record<string, unknown>>(
   apiKey: string,
   requestBody: Record<string, unknown>,
-  models: string[] = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest']
+  models: string[] = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-latest']
 ): Promise<T> {
   let lastError: Error | null = null;
 
@@ -73,6 +73,7 @@ export async function callGeminiJson<T = Record<string, unknown>>(
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(requestBody),
+        signal: AbortSignal.timeout(12000),
       });
 
       if (!res.ok) {

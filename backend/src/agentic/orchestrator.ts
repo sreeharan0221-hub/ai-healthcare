@@ -71,7 +71,7 @@ function buildSystemPrompt(
 
   const langRule =
     language && language !== 'English'
-      ? `\nAfter completing tool calls, provide your final clinical answer clearly in English.`
+      ? `\nIMPORTANT LANGUAGE INSTRUCTION: Write your ENTIRE final response directly in ${language} (using natural native script for ${language}), keeping medication names clear.`
       : '';
 
   return `You are the HealthTwin Guardian **Swarm Coordinator Agent**, an autonomous multi-agent medical safety & health operations orchestrator.
@@ -127,11 +127,12 @@ async function translateTextIfNeeded(
   try {
     if (geminiKey) {
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${geminiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${geminiKey}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] }),
+          signal: AbortSignal.timeout(8000),
         }
       );
       if (res.ok) {
@@ -208,14 +209,14 @@ async function runGeminiAgentLoop(
   ctx: ToolExecutionContext,
   steps: AgentStep[]
 ): Promise<string | null> {
-  const maxSteps = options.maxSteps ?? 5;
-  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`;
+  const maxSteps = options.maxSteps ?? 3;
+  const geminiModels = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
   const systemPrompt = buildSystemPrompt(options.userProfile, options.focusAgent, options.language);
 
   const conversationTurns: GeminiTurn[] =
     options.messages && options.messages.length > 0
       ? options.messages
-          .slice(-8)
+          .slice(-6)
           .filter((_, idx, arr) => {
             const firstUser = arr.findIndex((m) => m.role === 'user');
             return firstUser === -1 ? true : idx >= firstUser;
@@ -233,21 +234,34 @@ async function runGeminiAgentLoop(
     parameters: t.parameters,
   }));
 
+  const callModel = async (body: Record<string, unknown>) => {
+    for (const model of geminiModels) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(9000),
+        });
+        if (res.ok) return res;
+        console.warn(`Gemini (${model}) returned ${res.status}`);
+      } catch (err) {
+        console.warn(`Gemini (${model}) request failed:`, err instanceof Error ? err.message : err);
+      }
+    }
+    return null;
+  };
+
   for (let turn = 0; turn < maxSteps; turn++) {
-    const res = await fetch(geminiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents,
-        tools: [{ functionDeclarations }],
-        generationConfig: { temperature: 0.2 },
-      }),
+    const res = await callModel({
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents,
+      tools: [{ functionDeclarations }],
+      generationConfig: { temperature: 0.2 },
     });
 
-    if (!res.ok) {
-      const errText = await res.text();
-      console.warn(`Gemini agentic turn ${turn} failed: ${res.status} - ${errText}`);
+    if (!res) {
       return null;
     }
 
@@ -321,21 +335,17 @@ async function runGeminiAgentLoop(
     contents.push({ role: 'user', parts: functionResponses });
   }
 
-  const finalRes = await fetch(geminiUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemPrompt }] },
-      contents: [
-        ...contents,
-        {
-          role: 'user',
-          parts: [{ text: 'Summarize your findings and provide the final response now.' }],
-        },
-      ],
-    }),
+  const finalRes = await callModel({
+    systemInstruction: { parts: [{ text: systemPrompt }] },
+    contents: [
+      ...contents,
+      {
+        role: 'user',
+        parts: [{ text: 'Summarize your findings and provide the final response now.' }],
+      },
+    ],
   });
-  if (finalRes.ok) {
+  if (finalRes && finalRes.ok) {
     const finalData = (await finalRes.json()) as {
       candidates?: Array<{ content?: { parts?: GeminiPart[] } }>;
     };
@@ -834,12 +844,16 @@ export async function runAgenticWorkflow(options: RunAgenticOptions): Promise<Ag
     provider = 'local-agentic-engine';
   }
 
-  const translation = await translateTextIfNeeded(
-    finalResponse,
-    options.language,
-    agentsInvoked,
-    steps
-  );
+  // If LLM answered directly in target language, skip redundant second LLM translation call
+  const needsSeparateTranslation =
+    Boolean(options.language && options.language !== 'English') &&
+    provider === 'local-agentic-engine';
+
+  const translation = needsSeparateTranslation
+    ? await translateTextIfNeeded(finalResponse, options.language, agentsInvoked, steps)
+    : options.language && options.language !== 'English'
+      ? finalResponse
+      : null;
 
   const urgency = detectUrgency(`${options.goal} ${finalResponse}`, steps);
   const toolsUsed = Array.from(
@@ -847,7 +861,7 @@ export async function runAgenticWorkflow(options: RunAgenticOptions): Promise<Ag
   );
   const totalDurationMs = Date.now() - workflowStart;
 
-  await writeLog({
+  void writeLog({
     sourcetype: 'agent_diagnostics',
     source: 'healthtwin-agentic-orchestrator',
     host: 'healthtwin-backend',
