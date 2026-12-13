@@ -22,7 +22,7 @@ export default function LandingPage({ onGetStarted }: LandingPageProps) {
     { icon: Shield, title: 'Safety Center', desc: 'Detect dangerous drug interactions, duplicates, and contraindications against your profile.', color: 'text-emerald-600' },
     { icon: AlertTriangle, title: 'Emergency Mode', desc: 'One-tap SOS that shares your critical medical card and alerts first responders.', color: 'text-rose-600' },
     { icon: Users, title: 'Family Dashboard', desc: 'Monitor the health of your entire family from a single unified command center.', color: 'text-marigold' },
-    { icon: Globe, title: 'Multilingual AI', desc: 'Voice & text medical guidance across English, Hindi, Telugu, Tamil, Spanish, and Arabic.', color: 'text-aubergine' }
+    { icon: Globe, title: 'Multilingual AI', desc: 'Voice & text medical guidance across English, Hindi, Telugu, Tamil, Kannada, and Marathi.', color: 'text-aubergine' }
   ];
 
   const testimonials = [

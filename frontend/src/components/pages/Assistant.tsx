@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Globe, Mic, Volume2, Send, Bot, Sparkles, VolumeX, Wrench, ChevronDown, ChevronUp } from 'lucide-react';
+import { Globe, Mic, Volume2, Send, Bot, Sparkles, VolumeX, Wrench, ChevronDown, ChevronUp, Keyboard } from 'lucide-react';
 import { cn } from '@/frontend/lib/utils';
 import { logToSplunk } from '@/frontend/lib/splunk-client';
 import type { AgentStep } from '@/backend/agentic/types';
@@ -53,15 +53,12 @@ export default function Assistant({ userProfile }: AssistantProps) {
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const languages = [
-    { name: 'English', code: 'en', flag: 'ðŸ‡ºðŸ‡¸' },
-    { name: 'Hindi', code: 'hi', flag: 'ðŸ‡®ðŸ‡³' },
-    { name: 'Telugu', code: 'te', flag: 'ðŸ‡®ðŸ‡³' },
-    { name: 'Tamil', code: 'ta', flag: 'ðŸ‡®ðŸ‡³' },
-    { name: 'Kannada', code: 'kn', flag: 'ðŸ‡®ðŸ‡³' },
-    { name: 'Marathi', code: 'mr', flag: 'ðŸ‡®ðŸ‡³' },
-    { name: 'Bengali', code: 'bn', flag: 'ðŸ‡®ðŸ‡³' },
-    { name: 'Spanish', code: 'es', flag: 'ðŸ‡ªðŸ‡¸' },
-    { name: 'Arabic', code: 'ar', flag: 'ðŸ‡¸ðŸ‡¦' }
+    { name: 'English', nativeName: 'English', code: 'en', badge: 'EN' },
+    { name: 'Hindi', nativeName: 'हिन्दी', code: 'hi', badge: 'HI' },
+    { name: 'Telugu', nativeName: 'తెలుగు', code: 'te', badge: 'TE' },
+    { name: 'Tamil', nativeName: 'தமிழ்', code: 'ta', badge: 'TA' },
+    { name: 'Kannada', nativeName: 'ಕನ್ನಡ', code: 'kn', badge: 'KN' },
+    { name: 'Marathi', nativeName: 'मराठी', code: 'mr', badge: 'MR' },
   ];
 
   const [isListening, setIsListening] = useState(false);
@@ -200,9 +197,6 @@ export default function Assistant({ userProfile }: AssistantProps) {
         'Tamil': 'ta-IN',
         'Kannada': 'kn-IN',
         'Marathi': 'mr-IN',
-        'Bengali': 'bn-IN',
-        'Spanish': 'es-ES',
-        'Arabic': 'ar-SA'
       };
       utterance.lang = langMap[langName] || 'en-US';
 
@@ -337,8 +331,9 @@ export default function Assistant({ userProfile }: AssistantProps) {
         {/* Header */}
         <div className="flex justify-between items-center border-b border-white/5 pb-3">
           <div>
-            <h3 className="text-lg font-display font-extrabold text-white flex items-center gap-1.5">
-              ðŸŽ™ï¸ Voice Assistant / à°—à±à°°à°¾à°®à±€à°£ à°¸à°¹à°¾à°¯à°•à±à°¡à± / à¤—à¥à¤°à¤¾à¤®à¥€à¤£ à¤¸à¤¹à¤¾à¤¯à¤•
+            <h3 className="text-lg font-display font-extrabold text-white flex items-center gap-2">
+              <Mic className="w-5 h-5 text-marigold" />
+              Voice Assistant
             </h3>
             <p className="text-xs text-slate-400 mt-1">Simplified, high-contrast vocal assistant for rural and elderly care.</p>
           </div>
@@ -354,13 +349,13 @@ export default function Assistant({ userProfile }: AssistantProps) {
         <div className="flex-1 bg-slate-950 p-6 rounded-xl border border-white/5 space-y-5 overflow-y-auto">
           {lastUserMsg && (
             <div className="space-y-1">
-              <span className="text-[10px] text-slate-500 uppercase tracking-widest font-mono font-bold">You Said / à°®à±€à°°à± à°…à°¡à°¿à°—à°¾à°°à±:</span>
+              <span className="text-[10px] text-slate-500 uppercase tracking-widest font-mono font-bold">You Said:</span>
               <p className="text-base text-slate-300 font-bold">{lastUserMsg.content}</p>
             </div>
           )}
 
           <div className="space-y-2 pt-2 border-t border-white/5">
-            <span className="text-[10px] text-medical-teal uppercase tracking-widest font-mono font-bold">AI Response / à°¸à°®à°¾à°§à°¾à°¨à°‚:</span>
+            <span className="text-[10px] text-medical-teal uppercase tracking-widest font-mono font-bold">AI Response ({selectedLang}):</span>
             <p className="text-lg text-white font-extrabold leading-relaxed">
               {lastAssistantMsg ? (lastAssistantMsg.translation && selectedLang !== 'English' ? lastAssistantMsg.translation : lastAssistantMsg.content) : 'Awaiting speech input...'}
             </p>
@@ -369,26 +364,25 @@ export default function Assistant({ userProfile }: AssistantProps) {
 
         {/* Language Selection Grid */}
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest font-bold">Select Language / à°­à°¾à°· à°Žà°‚à°šà±à°•à±‹à°‚à°¡à°¿:</p>
-          <div className="grid grid-cols-3 gap-3">
-            {[
-              { name: 'Telugu', label: 'Telugu / à°¤à±†à°²à±à°—à±', flag: 'ðŸ‡®ðŸ‡³' },
-              { name: 'Hindi', label: 'Hindi / à¤¹à¤¿à¤‚à¤¦à¥€', flag: 'ðŸ‡®ðŸ‡³' },
-              { name: 'English', label: 'English / US', flag: 'ðŸ‡ºðŸ‡¸' }
-            ].map((lang) => (
+          <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">Select Language</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {languages.map((lang) => (
               <button
-                key={lang.name}
+                key={lang.code}
                 type="button"
                 onClick={() => setSelectedLang(lang.name)}
                 className={cn(
-                  "py-4 rounded-xl border text-sm font-extrabold flex flex-col items-center justify-center gap-1.5 transition-all duration-300",
-                  selectedLang === lang.name 
-                    ? 'border-medical-blue bg-medical-blue/15 text-white shadow-lg scale-102' 
-                    : 'border-white/10 bg-white/3 text-slate-400 hover:border-white/20'
+                  "py-3.5 px-3 rounded-xl border text-sm font-bold flex flex-col items-center justify-center gap-1 transition-all duration-200 cursor-pointer",
+                  selectedLang === lang.name
+                    ? 'border-marigold bg-marigold-soft text-aubergine-deep shadow-sm'
+                    : 'border-aubergine-deep/12 bg-white/70 text-aubergine-muted hover:border-marigold/40'
                 )}
               >
-                <span className="text-2xl">{lang.flag}</span>
-                <span>{lang.label}</span>
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-aubergine-deep/10 text-aubergine-deep">{lang.badge}</span>
+                <span>{lang.name}</span>
+                {lang.nativeName !== lang.name && (
+                  <span className="text-[11px] text-aubergine-muted font-normal">{lang.nativeName}</span>
+                )}
               </button>
             ))}
           </div>
@@ -406,7 +400,7 @@ export default function Assistant({ userProfile }: AssistantProps) {
             )}
           >
             <Mic className="w-6 h-6" />
-            {isListening ? 'SPEAK NOW / à°®à°¾à°Ÿà±à°²à°¾à°¡à°‚à°¡à°¿ / à¤¬à¥‹à¤²à¥‡à¤‚' : 'TAP TO SPEAK / à°®à°¾à°Ÿà±à°²à°¾à°¡à°Ÿà°¾à°¨à°¿à°•à°¿ à°¨à±Šà°•à±à°•à°‚à°¡à°¿'}
+            {isListening ? 'Speak Now...' : 'Tap to Speak'}
           </button>
 
           {lastAssistantMsg && (
@@ -437,19 +431,40 @@ export default function Assistant({ userProfile }: AssistantProps) {
           <p className="text-[10px] text-slate-500 mt-0.5">Select your preferred language</p>
         </div>
         <div className="space-y-2">
-          {languages.map((lang) => (
-            <button
-              key={lang.code}
-              onClick={() => setSelectedLang(lang.name)}
-              className={cn(
-                "w-full text-left p-3 rounded-xl border flex items-center gap-3 text-sm transition duration-200",
-                selectedLang === lang.name ? 'border-medical-blue bg-white/5' : 'border-white/5 hover:border-white/10'
-              )}
-            >
-              <span className="text-lg">{lang.flag}</span>
-              <span className="text-xs font-semibold text-white">{lang.name}</span>
-            </button>
-          ))}
+          {languages.map((lang) => {
+            const isSelected = selectedLang === lang.name;
+            return (
+              <button
+                key={lang.code}
+                type="button"
+                onClick={() => setSelectedLang(lang.name)}
+                className={cn(
+                  "w-full text-left px-3 py-2.5 rounded-xl border flex items-center justify-between gap-3 text-sm transition duration-200 cursor-pointer",
+                  isSelected
+                    ? 'border-marigold/45 bg-marigold-soft/75 shadow-xs'
+                    : 'border-aubergine-deep/10 bg-white/60 hover:border-marigold/35 hover:bg-white/85'
+                )}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className={cn(
+                    "w-7 h-7 rounded-lg text-[10px] font-mono font-bold flex items-center justify-center shrink-0 border",
+                    isSelected
+                      ? 'bg-marigold-bright text-aubergine-deep border-marigold/40'
+                      : 'bg-ice-silver-soft text-aubergine border-aubergine-deep/10'
+                  )}>
+                    {lang.badge}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-aubergine-deep leading-tight">{lang.name}</p>
+                    {lang.nativeName !== lang.name && (
+                      <p className="text-[11px] text-aubergine-muted leading-tight mt-0.5">{lang.nativeName}</p>
+                    )}
+                  </div>
+                </div>
+                {isSelected && <span className="w-2 h-2 rounded-full bg-marigold shrink-0" />}
+              </button>
+            );
+          })}
         </div>
         <div className="pt-4 border-t border-white/5 space-y-2">
           <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Features</p>
@@ -472,7 +487,7 @@ export default function Assistant({ userProfile }: AssistantProps) {
             <div>
               <h4 className="text-sm font-semibold text-white">AI Health Guard Assistant</h4>
               <span className="text-[10px] text-emerald-400 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> Online Â· {selectedLang}
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> Online · {selectedLang}
               </span>
             </div>
           </div>
@@ -480,13 +495,14 @@ export default function Assistant({ userProfile }: AssistantProps) {
             <button
               onClick={() => setKeypadMode(!keypadMode)}
               className={cn(
-                "px-3 py-1.5 rounded-xl border text-[10px] font-bold transition-all duration-300",
-                keypadMode 
-                  ? 'bg-amber-500/20 text-amber-400 border-amber-500/30' 
+                "px-3 py-1.5 rounded-xl border text-[10px] font-bold transition-all duration-300 flex items-center gap-1.5 cursor-pointer",
+                keypadMode
+                  ? 'bg-amber-500/20 text-amber-400 border-amber-500/30'
                   : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
               )}
             >
-              âŒ¨ï¸ {keypadMode ? 'Switch to Standard Chat' : 'Rural / Keypad Mode'}
+              <Keyboard className="w-3.5 h-3.5" />
+              {keypadMode ? 'Switch to Standard Chat' : 'Rural / Keypad Mode'}
             </button>
             <Sparkles className="w-4 h-4 text-medical-teal" />
           </div>
@@ -515,14 +531,14 @@ export default function Assistant({ userProfile }: AssistantProps) {
                     >
                       <Wrench className="w-3 h-3" />
                       <span>
-                        Agentic Trace: {msg.agentTrace.steps.length} steps Â· {msg.agentTrace.toolsUsed.length} tools ({msg.agentTrace.totalDurationMs}ms)
+                        Agentic Trace: {msg.agentTrace.steps.length} steps · {msg.agentTrace.toolsUsed.length} tools ({msg.agentTrace.totalDurationMs}ms)
                       </span>
                       {expandedTraceId === msg.id ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                     </button>
                     {expandedTraceId === msg.id && (
                       <div className="mt-2 space-y-1.5 bg-slate-950/70 border border-white/5 rounded-lg p-2.5 font-mono text-[10px]">
                         <div className="text-slate-400">
-                          Provider: <span className="text-white">{msg.agentTrace.provider}</span> Â· Agents: <span className="text-medical-blue">{msg.agentTrace.agentsInvoked.join(', ')}</span>
+                          Provider: <span className="text-white">{msg.agentTrace.provider}</span> · Agents: <span className="text-medical-blue">{msg.agentTrace.agentsInvoked.join(', ')}</span>
                         </div>
                         {msg.agentTrace.steps.map((step) => (
                           <div key={step.stepNumber} className="text-slate-300 border-t border-white/5 pt-1">
