@@ -98,25 +98,34 @@
   }
 }
 
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @layer components {
   .glass-panel {
-    @apply bg-white/80 backdrop-blur-xl border border-aubergine-deep/10 shadow-[0_8px_28px_rgba(36,16,52,0.06)] ring-1 ring-inset ring-white/70;
+    @apply bg-white/92 backdrop-blur-sm border border-aubergine-deep/10 shadow-[0_6px_22px_rgba(36,16,52,0.05)] ring-1 ring-inset ring-white/70;
   }
 
   .glass-panel-hover {
-    @apply transition-all duration-300 ease-out hover:bg-white/95 hover:border-marigold/45 hover:shadow-[0_14px_34px_rgba(217,119,6,0.12)] hover:-translate-y-0.5;
+    @apply transition-[transform,border-color,box-shadow,background-color] duration-200 ease-out hover:bg-white hover:border-marigold/45 hover:shadow-[0_10px_28px_rgba(217,119,6,0.11)] hover:-translate-y-0.5;
   }
 
   .glass-input {
-    @apply bg-ice-silver-soft/75 border border-aubergine-deep/15 rounded-xl text-aubergine-deep placeholder:text-aubergine-muted/60 transition-all duration-200 focus:bg-white focus:border-marigold focus:ring-2 focus:ring-marigold/20 focus:outline-none;
+    @apply bg-ice-silver-soft/85 border border-aubergine-deep/15 rounded-xl text-aubergine-deep placeholder:text-aubergine-muted/60 transition-[border-color,background-color,box-shadow] duration-150 focus:bg-white focus:border-marigold focus:ring-2 focus:ring-marigold/20 focus:outline-none;
   }
 
   .btn-medical-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-marigold-bright via-marigold to-marigold-bright font-bold text-aubergine-deep shadow-[0_8px_22px_rgba(217,119,6,0.22)] hover:shadow-[0_10px_28px_rgba(217,119,6,0.34)] transition-all duration-200 hover:brightness-105 active:scale-[0.99] disabled:opacity-40 disabled:pointer-events-none cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-marigold-bright via-marigold to-marigold-bright font-bold text-aubergine-deep shadow-[0_6px_18px_rgba(217,119,6,0.2)] hover:shadow-[0_8px_24px_rgba(217,119,6,0.3)] transition-[transform,box-shadow,filter] duration-150 hover:brightness-105 active:scale-[0.99] disabled:opacity-40 disabled:pointer-events-none cursor-pointer;
   }
 
   .btn-medical-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-white/75 hover:bg-white border border-aubergine-deep/15 hover:border-marigold/50 text-aubergine-deep font-medium shadow-xs transition-all duration-200 cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-white/85 hover:bg-white border border-aubergine-deep/15 hover:border-marigold/50 text-aubergine-deep font-medium shadow-xs transition-[background-color,border-color] duration-150 cursor-pointer;
   }
 }
 

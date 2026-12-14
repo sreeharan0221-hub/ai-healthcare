@@ -36,12 +36,17 @@ export default function LandingPage({ onGetStarted }: LandingPageProps) {
       {/* Grid Pattern Background */}
       <div className="fixed inset-0 bg-grid-pattern opacity-60 pointer-events-none" />
       
-      {/* Calm Light Ambient Glows: Marigold & Soft Aubergine */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[820px] h-[540px] bg-marigold-bright/12 rounded-full blur-[130px] pointer-events-none" />
-      <div className="fixed bottom-0 right-0 w-[480px] h-[480px] bg-aubergine/8 rounded-full blur-[120px] pointer-events-none" />
+      {/* Calm Light Ambient Glows (GPU-light radial gradients instead of heavy blur filters) */}
+      <div
+        className="fixed inset-0 pointer-events-none"
+        style={{
+          background:
+            'radial-gradient(620px 380px at 50% 8%, rgba(245, 158, 11, 0.12), transparent 70%), radial-gradient(460px 420px at 92% 88%, rgba(58, 28, 82, 0.08), transparent 70%)',
+        }}
+      />
 
       {/* Navigation Bar */}
-      <nav className="sticky top-0 z-50 backdrop-blur-xl bg-white/75 flex items-center justify-between px-6 md:px-12 py-4 border-b border-aubergine-deep/10">
+      <nav className="sticky top-0 z-50 backdrop-blur-sm bg-white/90 flex items-center justify-between px-6 md:px-12 py-4 border-b border-aubergine-deep/10">
         <div className="flex items-center gap-2.5">
           <span className="font-display font-bold text-base text-aubergine-deep tracking-tight">AI Health Guard</span>
         </div>

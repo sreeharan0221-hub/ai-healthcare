@@ -86,7 +86,7 @@ function buildSystemPrompt(
       : '';
 
   const profileSummary = profile
-    ? `Patient Context Hint: Name=${profile.name || 'User'}, BloodGroup=${profile.bloodGroup || 'Unknown'}, Conditions=[${(profile.conditions || []).join(', ') || 'None'}], Allergies=[${(profile.allergies || []).join(', ') || 'None'}], Meds=[${(profile.medications || []).join(', ') || 'None'}].`
+    ? `Patient Context ALREADY PROVIDED (do NOT call get_patient_profile unless upcoming appointments are needed): Name=${profile.name || 'User'}, BloodGroup=${profile.bloodGroup || 'Unknown'}, Conditions=[${(profile.conditions || []).join(', ') || 'None'}], Allergies=[${(profile.allergies || []).join(', ') || 'None'}], Meds=[${(profile.medications || []).join(', ') || 'None'}].`
     : 'Patient Context Hint: Not supplied directly; call get_patient_profile if needed.';
 
   const langRule = `\nSTRICT OUTPUT LANGUAGE RULE: Regardless of what language earlier messages in the conversation used, you MUST write your ENTIRE final response ONLY in ${targetLang} (using natural native script for ${targetLang}, keeping brand/medication names clear). NEVER reply in a different language from ${targetLang}.`;
@@ -284,7 +284,7 @@ async function runGeminiAgentLoop(
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents,
       tools: [{ functionDeclarations }],
-      generationConfig: { temperature: 0.2 },
+      generationConfig: { temperature: 0.2, maxOutputTokens: 650 },
     });
 
     if (!res) {
@@ -323,37 +323,44 @@ async function runGeminiAgentLoop(
 
     contents.push({ role: 'model', parts: candidateParts });
 
-    const functionResponses: GeminiPart[] = [];
-    for (const part of functionCalls) {
-      if (!part.functionCall) continue;
-      const { name, args } = part.functionCall;
-      const tStart = Date.now();
-      const exec = await executeAgentTool(name, args, ctx);
-      const durationMs = Date.now() - tStart;
+    const executedTools = await Promise.all(
+      functionCalls
+        .filter((part): part is GeminiPart & { functionCall: NonNullable<GeminiPart['functionCall']> } =>
+          Boolean(part.functionCall)
+        )
+        .map(async (part) => {
+          const { name, args } = part.functionCall;
+          const tStart = Date.now();
+          const exec = await executeAgentTool(name, args, ctx);
+          return { name, args, exec, durationMs: Date.now() - tStart };
+        })
+    );
 
-      const phase = name === 'delegate_to_specialist_agent' ? 'delegation' : 'tool_call';
+    const functionResponses: GeminiPart[] = [];
+    for (const item of executedTools) {
+      const phase = item.name === 'delegate_to_specialist_agent' ? 'delegation' : 'tool_call';
       steps.push({
         stepNumber: steps.length + 1,
-        agentId: exec.agentId,
-        agentName: AGENT_REGISTRY[exec.agentId].name,
+        agentId: item.exec.agentId,
+        agentName: AGENT_REGISTRY[item.exec.agentId].name,
         phase,
         thought:
           textParts ||
           (phase === 'delegation'
-            ? `Delegating task to ${AGENT_REGISTRY[exec.agentId].name}.`
-            : `Executing tool ${name} to gather live clinical/system evidence.`),
-        toolName: name,
-        toolArgs: args || {},
-        toolResult: exec.result,
-        status: exec.status,
-        durationMs,
+            ? `Delegating task to ${AGENT_REGISTRY[item.exec.agentId].name}.`
+            : `Executing tool ${item.name} to gather live clinical/system evidence.`),
+        toolName: item.name,
+        toolArgs: item.args || {},
+        toolResult: item.exec.result,
+        status: item.exec.status,
+        durationMs: item.durationMs,
         timestamp: new Date().toISOString(),
       });
 
       functionResponses.push({
         functionResponse: {
-          name,
-          response: { result: exec.result },
+          name: item.name,
+          response: { result: item.exec.result },
         },
       });
     }

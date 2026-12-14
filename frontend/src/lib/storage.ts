@@ -1,5 +1,14 @@
 const isClient = typeof window !== 'undefined';
 const LS_PREFIX = 'healthtwin_db_';
+const CACHE_TTL_MS = 25000;
+
+interface CacheEntry {
+  expiresAt: number;
+  value: { configured: boolean; data: unknown };
+}
+
+const memCache = new Map<string, CacheEntry>();
+const inflightGets = new Map<string, Promise<{ configured: boolean; data: unknown }>>();
 
 export interface WellnessLog {
   date: string;
@@ -18,18 +27,50 @@ export interface EmergencyContactRecord {
 
 async function fetchDbGet<T>(params: Record<string, string>): Promise<{ configured: boolean; data: T | null }> {
   if (!isClient) return { configured: false, data: null };
-  try {
-    const qs = new URLSearchParams(params).toString();
-    const res = await fetch(`/api/db?${qs}`);
-    if (!res.ok) return { configured: false, data: null };
-    return (await res.json()) as { configured: boolean; data: T | null };
-  } catch {
-    return { configured: false, data: null };
+  const qs = new URLSearchParams(params).toString();
+  const cached = memCache.get(qs);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value as { configured: boolean; data: T | null };
+  }
+
+  const inflight = inflightGets.get(qs);
+  if (inflight) {
+    return (await inflight) as { configured: boolean; data: T | null };
+  }
+
+  const reqPromise = (async () => {
+    try {
+      const res = await fetch(`/api/db?${qs}`);
+      if (!res.ok) return { configured: false, data: null };
+      const json = (await res.json()) as { configured: boolean; data: T | null };
+      if (json.configured) {
+        memCache.set(qs, { expiresAt: Date.now() + CACHE_TTL_MS, value: json });
+      }
+      return json;
+    } catch {
+      return { configured: false, data: null };
+    } finally {
+      inflightGets.delete(qs);
+    }
+  })();
+
+  inflightGets.set(qs, reqPromise);
+  return (await reqPromise) as { configured: boolean; data: T | null };
+}
+
+function invalidateCacheFor(type: string, email: string) {
+  for (const key of memCache.keys()) {
+    if (key.includes(`type=${encodeURIComponent(type)}`) && key.includes(encodeURIComponent(email))) {
+      memCache.delete(key);
+    }
   }
 }
 
 async function fetchDbPost<T>(payload: Record<string, unknown>): Promise<{ configured: boolean; data: T | null }> {
   if (!isClient) return { configured: false, data: null };
+  if (typeof payload.type === 'string' && typeof payload.email === 'string') {
+    invalidateCacheFor(payload.type, payload.email);
+  }
   try {
     const res = await fetch('/api/db', {
       method: 'POST',

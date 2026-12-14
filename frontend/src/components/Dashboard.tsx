@@ -85,7 +85,7 @@ export default function Dashboard({ userProfile, onLogout, isOffline }: Dashboar
     <div className={cn("min-h-screen bg-background flex", elderlyMode && "elderly-mode")}>
       {/* Desktop Sidebar */}
       <aside className={cn(
-        "hidden lg:flex flex-col border-r border-aubergine-deep/10 bg-white/75 backdrop-blur-xl transition-all duration-300 h-screen sticky top-0",
+        "hidden lg:flex flex-col border-r border-aubergine-deep/10 bg-white/92 backdrop-blur-sm transition-[width] duration-200 h-screen sticky top-0",
         sidebarCollapsed ? 'w-[72px]' : 'w-[248px]'
       )}>
         {/* Sidebar Header */}
@@ -273,17 +273,9 @@ export default function Dashboard({ userProfile, onLogout, isOffline }: Dashboar
         </div>
 
         {/* Page Content */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activePage}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2 }}
-          >
-            {renderPage()}
-          </motion.div>
-        </AnimatePresence>
+        <div key={activePage} className="animate-[fadeIn_0.12s_ease-out]">
+          {renderPage()}
+        </div>
       </main>
     </div>
   );

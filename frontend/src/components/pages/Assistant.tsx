@@ -1,19 +1,9 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Globe, Mic, Volume2, Send, Bot, Sparkles, VolumeX, Wrench, ChevronDown, ChevronUp, Keyboard } from 'lucide-react';
+import { Globe, Mic, Volume2, Send, Bot, Sparkles, VolumeX, Keyboard } from 'lucide-react';
 import { cn } from '@/frontend/lib/utils';
 import { logToSplunk } from '@/frontend/lib/splunk-client';
-import type { AgentStep } from '@/backend/agentic/types';
-
-interface AgentTraceMeta {
-  provider: string;
-  urgency: string;
-  agentsInvoked: string[];
-  toolsUsed: string[];
-  steps: AgentStep[];
-  totalDurationMs: number;
-}
 
 interface Message {
   id: string;
@@ -22,7 +12,6 @@ interface Message {
   lang?: string;
   translation?: string;
   translationsByLang?: Record<string, string>;
-  agentTrace?: AgentTraceMeta;
 }
 
 interface AssistantProps {
@@ -224,7 +213,6 @@ export default function Assistant({ userProfile }: AssistantProps) {
   const [isTyping, setIsTyping] = useState(false);
   const [isTranslatingChat, setIsTranslatingChat] = useState(false);
   const [keypadMode, setKeypadMode] = useState(false);
-  const [expandedTraceId, setExpandedTraceId] = useState<string | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const languages = LANGUAGES;
@@ -523,7 +511,6 @@ export default function Assistant({ userProfile }: AssistantProps) {
           selectedLang !== 'English' && data.translation && data.translation !== data.content
             ? data.translation
             : undefined,
-        agentTrace: data.agentTrace
       };
       
       // Log assistant response to Splunk HEC
@@ -768,35 +755,6 @@ export default function Assistant({ userProfile }: AssistantProps) {
                   <p>{msg.content}</p>
                 </div>
 
-                {msg.role === 'assistant' && msg.agentTrace && msg.agentTrace.steps?.length > 0 && (
-                  <div className="mt-2.5 pt-2 border-t border-white/10">
-                    <button
-                      type="button"
-                      onClick={() => setExpandedTraceId(expandedTraceId === msg.id ? null : msg.id)}
-                      className="flex items-center gap-1.5 text-[10px] font-mono text-medical-teal hover:text-white transition"
-                    >
-                      <Wrench className="w-3 h-3" />
-                      <span>
-                        Agentic Trace: {msg.agentTrace.steps.length} steps · {msg.agentTrace.toolsUsed.length} tools ({msg.agentTrace.totalDurationMs}ms)
-                      </span>
-                      {expandedTraceId === msg.id ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                    </button>
-                    {expandedTraceId === msg.id && (
-                      <div className="mt-2 space-y-1.5 bg-slate-950/70 border border-white/5 rounded-lg p-2.5 font-mono text-[10px]">
-                        <div className="text-slate-400">
-                          Provider: <span className="text-white">{msg.agentTrace.provider}</span> · Agents: <span className="text-medical-blue">{msg.agentTrace.agentsInvoked.join(', ')}</span>
-                        </div>
-                        {msg.agentTrace.steps.map((step) => (
-                          <div key={step.stepNumber} className="text-slate-300 border-t border-white/5 pt-1">
-                            <span className="text-medical-teal">#{step.stepNumber} [{step.agentName}]</span>{' '}
-                            {step.toolName ? `-> ${step.toolName} (${step.durationMs}ms)` : `-> ${step.phase}`}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-                
                 {msg.role === 'assistant' && (
                   <button 
                     onClick={() => speakMessage(msg.id, msg.translation && selectedLang !== 'English' ? msg.translation : msg.content, selectedLang)}

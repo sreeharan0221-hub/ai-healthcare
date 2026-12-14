@@ -1,4 +1,4 @@
-﻿import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { runAgenticWorkflow } from '@/backend/agentic/orchestrator';
 import { UserProfileContext } from '@/backend/agentic/types';
 
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
       messages: safeMessages,
       userProfile,
       language: language || 'English',
-      maxSteps: 3,
+      maxSteps: 2,
     });
 
     return NextResponse.json({
