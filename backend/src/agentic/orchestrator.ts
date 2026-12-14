@@ -55,11 +55,31 @@ interface OpenAIMessage {
   tool_call_id?: string;
 }
 
+function matchesTargetLanguageScript(text: string, language?: string): boolean {
+  if (!language) return true;
+  switch (language) {
+    case 'Hindi':
+    case 'Marathi':
+      return /[\u0900-\u097F]/.test(text);
+    case 'Telugu':
+      return /[\u0C00-\u0C7F]/.test(text);
+    case 'Tamil':
+      return /[\u0B80-\u0BFF]/.test(text);
+    case 'Kannada':
+      return /[\u0C80-\u0CFF]/.test(text);
+    case 'English':
+      return !/[\u0900-\u0DFF]/.test(text);
+    default:
+      return true;
+  }
+}
+
 function buildSystemPrompt(
   profile?: UserProfileContext,
   focusAgent?: AgentId,
   language?: string
 ): string {
+  const targetLang = language || 'English';
   const focusNote =
     focusAgent && focusAgent !== 'coordinator' && AGENT_REGISTRY[focusAgent]
       ? `\nPRIORITY FOCUS AGENT: You are specifically leading with the **${AGENT_REGISTRY[focusAgent].name}** (${AGENT_REGISTRY[focusAgent].specialty}). Start by delegating or running tools relevant to this agent, then collaborate with other agents if needed.`
@@ -69,10 +89,7 @@ function buildSystemPrompt(
     ? `Patient Context Hint: Name=${profile.name || 'User'}, BloodGroup=${profile.bloodGroup || 'Unknown'}, Conditions=[${(profile.conditions || []).join(', ') || 'None'}], Allergies=[${(profile.allergies || []).join(', ') || 'None'}], Meds=[${(profile.medications || []).join(', ') || 'None'}].`
     : 'Patient Context Hint: Not supplied directly; call get_patient_profile if needed.';
 
-  const langRule =
-    language && language !== 'English'
-      ? `\nIMPORTANT LANGUAGE INSTRUCTION: Write your ENTIRE final response directly in ${language} (using natural native script for ${language}), keeping medication names clear.`
-      : '';
+  const langRule = `\nSTRICT OUTPUT LANGUAGE RULE: Regardless of what language earlier messages in the conversation used, you MUST write your ENTIRE final response ONLY in ${targetLang} (using natural native script for ${targetLang}, keeping brand/medication names clear). NEVER reply in a different language from ${targetLang}.`;
 
   return `You are the HealthTwin Guardian **Swarm Coordinator Agent**, an autonomous multi-agent medical safety & health operations orchestrator.
 
@@ -81,11 +98,11 @@ ${profileSummary}${focusNote}
 AVAILABLE SPECIALIST AGENTS & TOOLS:
 You do NOT guess patient data, Splunk logs, drug interactions, or hospital listings when tools can check them directly.
 Instead, use an autonomous Plan -> Act -> Observe -> Synthesize workflow:
-1. Call relevant tools (such as \`get_patient_profile\`, \`check_drug_interactions\`, \`query_splunk_telemetry\`, \`get_wellness_trends\`, \`find_nearby_hospitals\`, \`delegate_to_specialist_agent\`, or \`log_clinical_event\`) to gather real evidence.
-2. Only call \`book_appointment\` when the user explicitly asks to book/schedule an appointment or confirms a booking.
-3. If you discover a High-severity drug conflict, allergy match, or anomaly in logs, call \`log_clinical_event\` to record it in Splunk Observability.
-4. Keep tool calls focused (typically 2-5 steps). Never fabricate tool output.
-5. In your final response, summarize concrete findings from the tools/agents you invoked, highlight any safety warnings clearly, and remind the user that this AI guidance does not replace a licensed physician.${langRule}`;
+1. For simple greetings (e.g., "hi", "hello", "namaste") with no health question, reply warmly and concisely in ${targetLang} asking how you can help—skip unnecessary tool calls.
+2. Otherwise, call relevant tools (\`get_patient_profile\`, \`check_drug_interactions\`, \`query_splunk_telemetry\`, \`get_wellness_trends\`, \`find_nearby_hospitals\`, \`delegate_to_specialist_agent\`, or \`log_clinical_event\`) to gather real evidence.
+3. Only call \`book_appointment\` when the user explicitly asks to book/schedule an appointment or confirms a booking.
+4. Keep tool calls focused (typically 1-3 steps). Never fabricate tool output.
+5. In your final response, summarize concrete findings clearly and remind the user that this AI guidance does not replace a licensed physician.${langRule}`;
 }
 
 function detectUrgency(text: string, steps: AgentStep[]): 'Normal' | 'Attention' | 'Critical SOS' {
@@ -110,9 +127,10 @@ async function translateTextIfNeeded(
   text: string,
   language: string | undefined,
   agentsInvoked: Set<AgentId>,
-  steps: AgentStep[]
+  steps: AgentStep[],
+  forceTranslate = false
 ): Promise<string | null> {
-  if (!language || language === 'English') return null;
+  if (!language || (language === 'English' && !forceTranslate)) return null;
   agentsInvoked.add('translation');
   const start = Date.now();
 
@@ -213,6 +231,7 @@ async function runGeminiAgentLoop(
   const geminiModels = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
   const systemPrompt = buildSystemPrompt(options.userProfile, options.focusAgent, options.language);
 
+  const targetLang = options.language || 'English';
   const conversationTurns: GeminiTurn[] =
     options.messages && options.messages.length > 0
       ? options.messages
@@ -221,11 +240,18 @@ async function runGeminiAgentLoop(
             const firstUser = arr.findIndex((m) => m.role === 'user');
             return firstUser === -1 ? true : idx >= firstUser;
           })
-          .map((m) => ({
+          .map((m, idx, arr) => ({
             role: m.role === 'assistant' ? 'model' : 'user',
-            parts: [{ text: m.content }],
+            parts: [
+              {
+                text:
+                  idx === arr.length - 1 && m.role === 'user'
+                    ? `${m.content}\n\n[System note: Reply ONLY in ${targetLang}.]`
+                    : m.content,
+              },
+            ],
           }))
-      : [{ role: 'user', parts: [{ text: options.goal }] }];
+      : [{ role: 'user', parts: [{ text: `${options.goal}\n\n[System note: Reply ONLY in ${targetLang}.]` }] }];
 
   const contents: GeminiTurn[] = [...conversationTurns];
   const functionDeclarations = AGENT_TOOLS.map((t) => ({
@@ -401,10 +427,17 @@ async function runOpenAICompatibleAgentLoop(
   const systemPrompt = buildSystemPrompt(options.userProfile, options.focusAgent, options.language);
   const tools = toOpenAITools();
 
+  const targetLang = options.language || 'English';
   const history: OpenAIMessage[] =
     options.messages && options.messages.length > 0
-      ? options.messages.slice(-8).map((m) => ({ role: m.role, content: m.content }))
-      : [{ role: 'user', content: options.goal }];
+      ? options.messages.slice(-6).map((m, idx, arr) => ({
+          role: m.role,
+          content:
+            idx === arr.length - 1 && m.role === 'user'
+              ? `${m.content}\n\n[System note: Reply ONLY in ${targetLang}.]`
+              : m.content,
+        }))
+      : [{ role: 'user', content: `${options.goal}\n\n[System note: Reply ONLY in ${targetLang}.]` }];
 
   const messages: OpenAIMessage[] = [{ role: 'system', content: systemPrompt }, ...history];
 
@@ -844,16 +877,24 @@ export async function runAgenticWorkflow(options: RunAgenticOptions): Promise<Ag
     provider = 'local-agentic-engine';
   }
 
-  // If LLM answered directly in target language, skip redundant second LLM translation call
-  const needsSeparateTranslation =
-    Boolean(options.language && options.language !== 'English') &&
-    provider === 'local-agentic-engine';
-
-  const translation = needsSeparateTranslation
-    ? await translateTextIfNeeded(finalResponse, options.language, agentsInvoked, steps)
-    : options.language && options.language !== 'English'
-      ? finalResponse
-      : null;
+  // Enforce target language script: if LLM drifted to an earlier turn's language or fallback ran in English, translate now
+  const scriptMatches = matchesTargetLanguageScript(finalResponse, options.language);
+  let translation: string | null = null;
+  if (!scriptMatches || (options.language && options.language !== 'English' && provider === 'local-agentic-engine')) {
+    const translated = await translateTextIfNeeded(
+      finalResponse,
+      options.language,
+      agentsInvoked,
+      steps,
+      !scriptMatches
+    );
+    if (translated) {
+      finalResponse = translated;
+      translation = options.language && options.language !== 'English' ? translated : null;
+    }
+  } else if (options.language && options.language !== 'English') {
+    translation = finalResponse;
+  }
 
   const urgency = detectUrgency(`${options.goal} ${finalResponse}`, steps);
   const toolsUsed = Array.from(

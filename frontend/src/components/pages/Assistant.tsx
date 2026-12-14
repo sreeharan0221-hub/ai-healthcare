@@ -21,6 +21,7 @@ interface Message {
   content: string;
   lang?: string;
   translation?: string;
+  translationsByLang?: Record<string, string>;
   agentTrace?: AgentTraceMeta;
 }
 
@@ -221,6 +222,7 @@ export default function Assistant({ userProfile }: AssistantProps) {
   ]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [isTranslatingChat, setIsTranslatingChat] = useState(false);
   const [keypadMode, setKeypadMode] = useState(false);
   const [expandedTraceId, setExpandedTraceId] = useState<string | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
@@ -229,12 +231,66 @@ export default function Assistant({ userProfile }: AssistantProps) {
   const activeLocale = UI_LOCALE[selectedLang] || UI_LOCALE.English;
   const activeLangMeta = languages.find((l) => l.name === selectedLang) || languages[0];
 
-  const handleLanguageChange = (langName: string) => {
+  const handleLanguageChange = async (langName: string) => {
     setSelectedLang(langName);
     const loc = UI_LOCALE[langName] || UI_LOCALE.English;
+
+    const itemsToTranslate: Array<{ id: string; text: string }> = [];
+    for (const m of messages) {
+      if (m.role !== 'assistant' || m.id === '1') continue;
+      const existingMap = m.translationsByLang || { [m.lang || 'English']: m.content };
+      if (!existingMap[langName]) {
+        itemsToTranslate.push({ id: m.id, text: m.content });
+      }
+    }
+
+    // 1. Update welcome message and apply any already-cached translations immediately
     setMessages((prev) =>
-      prev.map((m) => (m.id === '1' ? { ...m, content: loc.welcome, lang: langName } : m))
+      prev.map((m) => {
+        if (m.id === '1') {
+          return { ...m, content: loc.welcome, lang: langName };
+        }
+        if (m.role !== 'assistant') return m;
+
+        const existingMap = m.translationsByLang || { [m.lang || 'English']: m.content };
+        const cached = existingMap[langName];
+        if (cached) {
+          return { ...m, content: cached, lang: langName, translationsByLang: existingMap };
+        }
+        return { ...m, translationsByLang: existingMap };
+      })
     );
+
+    // 2. Batch-translate any remaining visible assistant messages into the newly selected language
+    if (itemsToTranslate.length === 0) return;
+    setIsTranslatingChat(true);
+    try {
+      const res = await fetch('/api/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targetLanguage: langName, items: itemsToTranslate }),
+      });
+      if (!res.ok) return;
+      const json = (await res.json()) as { translations?: Record<string, string> };
+      const map = json.translations || {};
+      setMessages((prev) =>
+        prev.map((m) => {
+          const translated = map[m.id];
+          if (!translated) return m;
+          const nextCache = { ...(m.translationsByLang || {}), [langName]: translated };
+          return {
+            ...m,
+            content: translated,
+            lang: langName,
+            translationsByLang: nextCache,
+          };
+        })
+      );
+    } catch (err) {
+      console.warn('Could not translate existing chat messages:', err);
+    } finally {
+      setIsTranslatingChat(false);
+    }
   };
 
   const [isListening, setIsListening] = useState(false);
@@ -459,6 +515,10 @@ export default function Assistant({ userProfile }: AssistantProps) {
         role: 'assistant',
         content: displayText,
         lang: selectedLang,
+        translationsByLang: {
+          [selectedLang]: displayText,
+          ...(data.content && selectedLang !== 'English' ? { English: data.content } : {}),
+        },
         translation:
           selectedLang !== 'English' && data.translation && data.translation !== data.content
             ? data.translation
@@ -670,7 +730,10 @@ export default function Assistant({ userProfile }: AssistantProps) {
             <div>
               <h4 className="text-sm font-semibold text-white">{activeLocale.assistantTitle}</h4>
               <span className="text-[10px] text-emerald-400 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> {activeLocale.onlineLabel} · {activeLangMeta.nativeName}
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                {isTranslatingChat
+                  ? `Translating (${activeLangMeta.nativeName})...`
+                  : `${activeLocale.onlineLabel} · ${activeLangMeta.nativeName}`}
               </span>
             </div>
           </div>
